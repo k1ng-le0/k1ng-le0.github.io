@@ -630,8 +630,12 @@
   // 进场动画（IntersectionObserver 不可用时直接全部显示，避免内容永久隐藏）
   var revealEls = document.querySelectorAll('.reveal');
 
-  if (!('IntersectionObserver' in window)) {
+  function revealAll() {
     revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  if (!('IntersectionObserver' in window)) {
+    revealAll();
   } else {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -646,6 +650,10 @@
       el.style.transitionDelay = Math.min(idx % 6, 5) * 55 + 'ms';
       io.observe(el);
     });
+
+    // 兜底：无论观察器是否触发（预渲染、内置浏览器、截图等场景），
+    // 2.2 秒后强制显示全部内容，绝不留下看不见的空白区块。
+    setTimeout(revealAll, 2200);
   }
 
   // 卡片跟随鼠标的微光
