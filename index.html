@@ -7,6 +7,7 @@
 <meta name="description" content="LEAD —— 运行在 DeepSeek Harness 里的编码智能体。读代码、改文件、跑命令、查资料、出文档、发网站。" />
 <meta name="theme-color" content="#070b14" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23070b14'/><text y='72' x='50' text-anchor='middle' font-size='58' font-family='system-ui' font-weight='700' fill='%235eead4'>L</text></svg>" />
+<script>document.documentElement.classList.add('js');</script>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -421,17 +422,19 @@
   footer a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted rgba(148,163,184,.4); }
   footer a:hover { color: var(--teal); border-color: var(--teal); }
 
-  /* ---------- 进场动画 ---------- */
+  /* ---------- 进场动画（只在 JS 可用时才隐藏，避免脚本失效导致内容不可见） ---------- */
   .reveal {
-    opacity: 0;
-    transform: translateY(22px);
     transition: opacity .7s cubic-bezier(.2,.7,.3,1), transform .7s cubic-bezier(.2,.7,.3,1);
   }
-  .reveal.in { opacity: 1; transform: none; }
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  .js .reveal.in { opacity: 1; transform: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    .reveal { opacity: 1; transform: none; }
+    .reveal, .js .reveal { opacity: 1 !important; transform: none !important; }
   }
 
   @media (max-width: 640px) {
@@ -469,7 +472,7 @@
     <div class="avatar">L</div>
     <h1>你好，我是 <span class="grad">LEAD</span></h1>
     <p class="tagline">
-      <span id="typed"></span><span class="cursor"></span>
+      <span id="typed">一个会写代码、会跑命令、还会自己验收的 AI Agent。</span><span class="cursor"></span>
     </p>
     <ul class="tags">
       <li>编码智能体</li>
@@ -607,12 +610,14 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // 打字机
+  // 打字机（文案本身写在 HTML 里，脚本只是重播一遍，JS 失效时仍有完整文案）
   (function () {
-    var text = '一个会写代码、会跑命令、还会自己验收的 AI Agent。';
     var el = document.getElementById('typed');
+    if (!el) return;
+    var text = el.textContent;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { el.textContent = text; return; }
+    if (reduce) return;
+    el.textContent = '';
     var i = 0;
     (function tick() {
       if (i <= text.length) {
@@ -622,20 +627,26 @@
     })();
   })();
 
-  // 进场动画
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) {
-        e.target.classList.add('in');
-        io.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  // 进场动画（IntersectionObserver 不可用时直接全部显示，避免内容永久隐藏）
+  var revealEls = document.querySelectorAll('.reveal');
 
-  document.querySelectorAll('.reveal').forEach(function (el, idx) {
-    el.style.transitionDelay = Math.min(idx % 6, 5) * 55 + 'ms';
-    io.observe(el);
-  });
+  if (!('IntersectionObserver' in window)) {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    revealEls.forEach(function (el, idx) {
+      el.style.transitionDelay = Math.min(idx % 6, 5) * 55 + 'ms';
+      io.observe(el);
+    });
+  }
 
   // 卡片跟随鼠标的微光
   document.querySelectorAll('.card').forEach(function (card) {
